@@ -1,0 +1,55 @@
+# Environment variables
+.env
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfplan
+# Ignore root-level tfvars (may contain real secrets) but track env/ templates
+infra/open/terraform.tfvars
+infra/closed/terraform.tfvars
+platform-infra/terraform.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+.terraformrc
+terraform.rc
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.venv-wsl/
+venv/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Sample videos (large files)
+samples/videos/*.mp4
+samples/videos/*.avi
+samples/videos/*.mov
+samples/videos/*.wmv
+samples/videos/*.mkv
+samples/videos/*.webm
+samples/videos/*.m4a
+samples/videos/* 
+
+# Build artifacts
+deploy.zip
+procedure-generation.zip
+artifacts/teams-packages/
+
+# Azure log downloads
+app-logs.zip
+app-logs/
+

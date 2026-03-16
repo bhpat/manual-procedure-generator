@@ -1,0 +1,75 @@
+###############################################################################
+# Build Teams Package — Generate Teams app zip artifact
+###############################################################################
+name: Build Teams Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      bot_domain:
+        description: "Bot App Service domain (e.g. app-copilot-procgen-dev-<suffix>.azurewebsites.net)"
+        required: true
+        type: string
+      bot_id:
+        description: "Bot Managed Identity client ID (from terraform output bot_app_id)"
+        required: true
+        type: string
+      upload_to_blob:
+        description: "Upload package to Azure Blob Storage"
+        required: false
+        default: false
+        type: boolean
+
+# TODO: Replace <suffix> with your deployment's numeric suffix (from terraform output)
+env:
+  RESOURCE_GROUP: rg-procgen-dev-<suffix>
+  STORAGE_ACCOUNT: stprocgendev<suffix>
+
+jobs:
+  build-package:
+    name: Build Teams App Package
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build Teams package
+        working-directory: copilot/teams_package
+        run: |
+          python build-teams-package.py \
+            --bot-domain "${{ inputs.bot_domain }}" \
+            --bot-id "${{ inputs.bot_id }}" \
+            --output-dir ../../artifacts/teams-packages
+
+      - name: Upload artifact to GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: teams-package
+          path: artifacts/teams-packages/*.zip
+          retention-days: 90
+
+      - name: Login to Azure
+        if: ${{ inputs.upload_to_blob == true }}
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Upload package to Blob Storage
+        if: ${{ inputs.upload_to_blob == true }}
+        run: |
+          PACKAGE=$(ls artifacts/teams-packages/*.zip | head -1)
+          FILENAME=$(basename "$PACKAGE")
+          az storage blob upload \
+            --account-name ${{ env.STORAGE_ACCOUNT }} \
+            --container-name metadata \
+            --name "teams-packages/$FILENAME" \
+            --file "$PACKAGE" \
+            --auth-mode login \
+            --overwrite
+          echo "Uploaded $FILENAME to metadata/teams-packages/"

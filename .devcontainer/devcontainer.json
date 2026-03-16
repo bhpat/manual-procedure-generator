@@ -1,0 +1,123 @@
+{
+  "name": "Procedure Generation Dev",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+
+  // Features: Azure CLI, Terraform, Node.js, Docker-in-Docker
+  "features": {
+    "ghcr.io/devcontainers/features/azure-cli:1": {
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/terraform:1": {
+      "version": "1.14",
+      "tflint": "latest"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {
+      "version": "latest"
+    }
+  },
+
+  // VS Code settings
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.analysis.typeCheckingMode": "basic",
+        "python.analysis.autoImportCompletions": true,
+        "editor.formatOnSave": true,
+        "editor.rulers": [120],
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff",
+          "editor.codeActionsOnSave": {
+            "source.fixAll": "explicit",
+            "source.organizeImports": "explicit"
+          }
+        },
+        "[javascript]": {
+          "editor.defaultFormatter": "esbenp.prettier-vscode"
+        },
+        "[javascriptreact]": {
+          "editor.defaultFormatter": "esbenp.prettier-vscode"
+        },
+        "[json]": {
+          "editor.defaultFormatter": "esbenp.prettier-vscode"
+        },
+        "[terraform]": {
+          "editor.defaultFormatter": "hashicorp.terraform",
+          "editor.formatOnSave": true
+        },
+        "[markdown]": {
+          "editor.wordWrap": "on"
+        },
+        "files.trimTrailingWhitespace": true,
+        "files.insertFinalNewline": true,
+        "terminal.integrated.defaultProfile.linux": "bash"
+      },
+      "extensions": [
+        // Python
+        "ms-python.python",
+        "ms-python.debugpy",
+        "charliermarsh.ruff",
+
+        // JavaScript / React
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+
+        // Terraform / HCL
+        "hashicorp.terraform",
+
+        // Azure
+        "ms-azuretools.vscode-azureresourcegroups",
+        "ms-azuretools.vscode-azurefunctions",
+        "ms-azuretools.vscode-docker",
+        "ms-azuretools.vscode-azureappservice",
+
+        // Docker
+        "ms-azuretools.vscode-docker",
+
+        // Git
+        "eamodio.gitlens",
+        "github.copilot",
+        "github.copilot-chat",
+
+        // REST / API testing
+        "humao.rest-client",
+
+        // Markdown
+        "yzhang.markdown-all-in-one",
+        "bierner.markdown-mermaid",
+
+        // Misc
+        "redhat.vscode-yaml",
+        "ms-vscode.makefile-tools",
+        "EditorConfig.EditorConfig"
+      ]
+    }
+  },
+
+  // Port forwarding for local dev
+  "forwardPorts": [
+    8000,  // Backend API
+    3978,  // Teams Bot
+    5173   // Frontend (Vite)
+  ],
+  "portsAttributes": {
+    "8000": { "label": "Backend API", "onAutoForward": "notify" },
+    "3978": { "label": "Teams Bot", "onAutoForward": "notify" },
+    "5173": { "label": "Frontend (Vite)", "onAutoForward": "openBrowser" }
+  },
+
+  // Run setup after container creation
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+
+  // Run as non-root user
+  "remoteUser": "vscode"
+}

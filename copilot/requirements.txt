@@ -1,0 +1,17 @@
+# Procedure Generation Bot Service - Dependencies
+
+# Web server
+aiohttp>=3.9,<4.0
+
+# Bot Framework SDK
+botbuilder-core>=4.16,<5.0
+botbuilder-integration-aiohttp>=4.16,<5.0
+botframework-connector>=4.16,<5.0
+
+# Azure SDK (async blob storage with Entra ID auth)
+azure-storage-blob[aio]>=12.19,<13.0
+azure-identity>=1.15,<2.0
+
+# Azure AI Agent SDK (GA — new-style Foundry project, endpoint-based)
+azure-ai-projects>=1.0.0,<2.0
+azure-ai-agents>=1.0.0,<2.0

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "{{BOT_ID}}",
+  "developer": {
+    "name": "Your Organization",
+    "websiteUrl": "https://{{BOT_DOMAIN}}",
+    "privacyUrl": "https://{{BOT_DOMAIN}}/privacy",
+    "termsOfUseUrl": "https://{{BOT_DOMAIN}}/terms"
+  },
+  "name": {
+    "short": "Manual Procedure Generator",
+    "full": "Manual Procedure Generator"
+  },
+  "description": {
+    "short": "Upload product videos to generate work instructions",
+    "full": "Upload a video of a product being built and this agent will generate step-by-step procedure documentation with video clips and text descriptions."
+  },
+  "icons": {
+    "outline": "outline.png",
+    "color": "color.png"
+  },
+  "accentColor": "#0078D4",
+  "bots": [
+    {
+      "botId": "{{BOT_ID}}",
+      "scopes": ["personal", "team", "groupChat"],
+      "supportsFiles": true,
+      "isNotificationOnly": false,
+      "commandLists": [
+        {
+          "scopes": ["personal"],
+          "commands": [
+            {
+              "title": "Upload a video",
+              "description": "Upload a product build video"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "permissions": ["identity", "messageTeamMembers"],
+  "validDomains": [
+    "{{BOT_DOMAIN}}",
+    "token.botframework.com"
+  ]
+}

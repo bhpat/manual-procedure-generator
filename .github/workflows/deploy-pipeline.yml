@@ -1,0 +1,68 @@
+###############################################################################
+# Deploy Pipeline — Build pipeline image and push to ACR
+#
+# The Container Apps Job automatically pulls :latest on each execution,
+# so no restart or explicit update is needed.
+###############################################################################
+name: Deploy Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+
+# TODO: Replace <suffix> with your deployment's numeric suffix (from terraform output)
+env:
+  RESOURCE_GROUP: rg-procgen-dev-<suffix>
+  ACR_NAME: acrprocgendev<suffix>
+  IMAGE_NAME: procgen-pipeline
+  SUBMIT_JOB_NAME: job-submit-procgen-dev-<suffix>
+  SEGMENT_JOB_NAME: job-segment-procgen-dev-<suffix>
+
+jobs:
+  build-and-push:
+    name: Build & Push Pipeline Image
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build image in ACR
+        run: |
+          az acr build \
+            --registry ${{ env.ACR_NAME }} \
+            --image ${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            --image ${{ env.IMAGE_NAME }}:latest \
+            pipeline/
+
+      - name: Update Submit Job image
+        run: |
+          az containerapp job update \
+            --name ${{ env.SUBMIT_JOB_NAME }} \
+            --resource-group ${{ env.RESOURCE_GROUP }} \
+            --image ${{ env.ACR_NAME }}.azurecr.io/${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+      - name: Update Segment Job image
+        run: |
+          az containerapp job update \
+            --name ${{ env.SEGMENT_JOB_NAME }} \
+            --resource-group ${{ env.RESOURCE_GROUP }} \
+            --image ${{ env.ACR_NAME }}.azurecr.io/${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+      - name: Summary
+        run: |
+          echo "Pipeline image built and pushed: ${{ env.ACR_NAME }}.azurecr.io/${{ env.IMAGE_NAME }}:${{ github.sha }}"
+          echo "Submit job '${{ env.SUBMIT_JOB_NAME }}' updated."
+          echo "Segment job '${{ env.SEGMENT_JOB_NAME }}' updated."

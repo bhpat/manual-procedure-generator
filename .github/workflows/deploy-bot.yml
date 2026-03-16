@@ -1,0 +1,69 @@
+###############################################################################
+# Deploy Bot — Build Python bot image and deploy to Azure App Service
+###############################################################################
+name: Deploy Copilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+
+# TODO: Replace <suffix> with your deployment's numeric suffix (from terraform output)
+env:
+  RESOURCE_GROUP: rg-procgen-dev-<suffix>
+  ACR_NAME: acrprocgendev<suffix>
+  BOT_APP_NAME: app-copilot-procgen-dev-<suffix>
+  IMAGE_NAME: procgen-copilot
+
+jobs:
+  build-and-deploy:
+    name: Build & Deploy Bot
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build image in ACR
+        run: |
+          az acr build \
+            --registry ${{ env.ACR_NAME }} \
+            --image ${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            --image ${{ env.IMAGE_NAME }}:latest \
+            copilot/
+
+      - name: Deploy to App Service
+        run: |
+          az webapp config container set \
+            --name ${{ env.BOT_APP_NAME }} \
+            --resource-group ${{ env.RESOURCE_GROUP }} \
+            --container-image-name ${{ env.ACR_NAME }}.azurecr.io/${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            --container-registry-url https://${{ env.ACR_NAME }}.azurecr.io
+
+      - name: Restart App Service
+        run: |
+          az webapp restart \
+            --name ${{ env.BOT_APP_NAME }} \
+            --resource-group ${{ env.RESOURCE_GROUP }}
+
+      - name: Verify deployment
+        run: |
+          echo "Bot deployed: https://${{ env.BOT_APP_NAME }}.azurewebsites.net"
+          sleep 20
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://${{ env.BOT_APP_NAME }}.azurewebsites.net/api/health")
+          echo "Health check status: $STATUS"
+          if [ "$STATUS" -ge 500 ]; then
+            echo "::error::Bot returned $STATUS"
+            exit 1
+          fi

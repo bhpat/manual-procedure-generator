@@ -1,0 +1,69 @@
+###############################################################################
+# Deploy Backend — Build Python API image and deploy to Azure App Service
+###############################################################################
+name: Deploy Backend
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+
+# TODO: Replace <suffix> with your deployment's numeric suffix (from terraform output)
+env:
+  RESOURCE_GROUP: rg-procgen-dev-<suffix>
+  ACR_NAME: acrprocgendev<suffix>
+  BACKEND_APP_NAME: app-backend-procgen-dev-<suffix>
+  IMAGE_NAME: procgen-backend
+
+jobs:
+  build-and-deploy:
+    name: Build & Deploy Backend
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build image in ACR
+        run: |
+          az acr build \
+            --registry ${{ env.ACR_NAME }} \
+            --image ${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            --image ${{ env.IMAGE_NAME }}:latest \
+            backend/
+
+      - name: Deploy to App Service
+        run: |
+          az webapp config container set \
+            --name ${{ env.BACKEND_APP_NAME }} \
+            --resource-group ${{ env.RESOURCE_GROUP }} \
+            --container-image-name ${{ env.ACR_NAME }}.azurecr.io/${{ env.IMAGE_NAME }}:${{ github.sha }} \
+            --container-registry-url https://${{ env.ACR_NAME }}.azurecr.io
+
+      - name: Restart App Service
+        run: |
+          az webapp restart \
+            --name ${{ env.BACKEND_APP_NAME }} \
+            --resource-group ${{ env.RESOURCE_GROUP }}
+
+      - name: Verify deployment
+        run: |
+          echo "Backend deployed: https://${{ env.BACKEND_APP_NAME }}.azurewebsites.net"
+          sleep 20
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://${{ env.BACKEND_APP_NAME }}.azurewebsites.net/api/products")
+          echo "Health check status: $STATUS"
+          if [ "$STATUS" -ge 500 ]; then
+            echo "::error::Backend returned $STATUS"
+            exit 1
+          fi
